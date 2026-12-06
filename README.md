@@ -4,4 +4,5 @@
 
 ## Skills
 
-**tmux-subagents (claude code)** 🍹: subagent using just tmux sessions, (some perks over native subagents like e.g. infinite nesting).
+**tmux-subagents (claude)** 🍹: subagent using just tmux sessions, (some perks over native subagents like e.g. infinite nesting).
+**voice-chat (claude)**: subagent using just tmux sessions, (some perks over native subagents like e.g. infinite nesting).
