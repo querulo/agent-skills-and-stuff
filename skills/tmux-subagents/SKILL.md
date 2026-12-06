@@ -1,6 +1,9 @@
 ---
 name: tmux-subagents
 description: Subagents to delegate work to - using full, interactive Claude Code sessions running in tmux windows. Only use when instructed by the user or by prompts. (Perks over native Claude Code systems: subagents can ask the parent questions mid-task, can be inspected or taken over at any time by the user, can spawn their own subagents to any depth, and the parent can use "user" slash commands like /context or /usage).
+metadata:
+  source: "github.com/querulo/agent-skills-and-stuff/tree/main/skills/tmux-subagents"
+  version: "0.1.0"
 ---
 
 # tmux-subagents
