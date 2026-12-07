@@ -100,7 +100,11 @@ def start(a):
     open(path(name, "session-id"), "w").write(sid)
     hook = lambda f: {"hooks": [{"type": "command", "timeout": 5,
                                  "command": f'[ -n "$SUB_DIR" ] && date +%s > "$SUB_DIR/{f}" || true'}]}
-    settings = {"hooks": {"Stop": [hook("stopped")], "Notification": [hook("waiting")]}}
+    # Access to the helpers' folder via allow rules, not --add-dir: --add-dir asks a trust question
+    # at every start (its answer holds for one session only), so each helper would hang on it
+    rules = [f"{t}(/{ROOT}/**)" for t in ("Read", "Edit", "Write")]
+    settings = {"hooks": {"Stop": [hook("stopped")], "Notification": [hook("waiting")]},
+                "permissions": {"allow": rules}}
     touch(path(name, "sent"))
     prompt = (f"You are a helper session ({name}) started by another Claude session. Read {path(name, 'task.md')} "
               "and do what it says. When finished, write your report to report.md in that folder as your very last "
@@ -108,8 +112,8 @@ def start(a):
               "screen: never use AskUserQuestion, and don't end a turn otherwise (run long commands in the "
               "foreground), except while waiting on a helper of your own in the background. "
               f"To start helpers of your own, use {SCRIPT} (-h for usage).")
-    cmd = ["env", f"SUB_DIR={d}", "claude", "--session-id", sid, "--settings", json.dumps(settings), "--add-dir", ROOT,
-           *a.claude_args, prompt]
+    cmd = ["env", f"SUB_DIR={d}", "claude", "--session-id", sid, "--settings", json.dumps(settings),
+           *a.claude_args, "--", prompt]  # --: a variadic option in claude_args can't swallow the prompt
     tmux("new-session", "-d", "-s", name, "-x", "200", "-y", "50", "-c", cwd, 
          'tmux set-option -w -t "$TMUX_PANE" remain-on-exit on; exec ' + shlex.join(cmd), check=True)
     set_busy(name)
@@ -204,7 +208,7 @@ def peek(name, lines=40):
 def list_():
     for n in sorted(os.listdir(ROOT)) if os.path.isdir(ROOT) else []:
         s, _ = state(n)
-        s = "closed" if not exists(n) else (s or "WORKING").split(" ")[0]
+        s = "closed" if not exists(n) else re.split(r" \(|:", s or "WORKING")[0]
         print(f"{n:16} {s}")
 
 
@@ -232,6 +236,9 @@ def cost(names):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if a[:1] in (["-h"], ["--help"]):  # asked for help: stdout, exit 0
+        print(__doc__)
+        sys.exit(0)
     if not a or (a[0] not in ("list", "cost") and len(a) < 2) or "-h" in a or "--help" in a or a[0] not in ("start", "wait", "send", "peek", "stop", "list", "cost"):
         sys.exit(__doc__)
     if a[0] == "start":
